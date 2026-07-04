@@ -1,0 +1,338 @@
+---
+title: "Chocolate Sales Analysis"
+author:
+- Jialun Darren Huang and groupmates
+output:
+  html_document:
+    df_print: paged
+  pdf_document: default
+---
+
+### Setup
+```{r, message = FALSE}
+library(readr)
+library(dplyr)
+```
+
+The library packages are as follows
+
+* readr: Used to read csv files
+* dplyr: Used to manipulate dataset
+
+### Data Description
+
+Analysing sales data helps businesses understand customer behaviour, track employee performances, and identify sales trends. Using these business insights, companies can improve their marketing or sales strategies, and ultimately grow in sales revenue.
+
+In this report, we will be taking a look at a chocolate sales dataset. The dataset shows information for each transaction, such as the salesperson responsible for the transaction, the type of chocolate product sold, and the amount spent by the customers. It also includes the target - number of boxes shipped, which can be useful for comparing sales performances and identify areas for improvement.
+
+We will explore the dataset, understand the different features, and fix the data types (if necessary) to prepare a more clean and accurate dataset for analysis.
+
+Feature         Data Type     Description
+--------------  -----------   ------------
+Sales Person    character     Name of the salesperson who assisted the customer in the transaction
+Country         character     Location (country or region) of the transaction
+Product         character     Name of the chocolate product
+Date            date          Date of the transaction
+Amount          integer       Total cost of the transaction
+Boxes Shipped   integer       Number of chocolate boxes sold and shipped in the transaction
+
+Dataset Link: [Chocolate Sales Data from Kaggle](https://www.kaggle.com/datasets/atharvasoundankar/chocolate-sales)
+
+### Read/Import Data
+
+Since the readr library is imported, we can use its `read_csv()` function to load a CSV file into R as a dataframe.
+
+```{r, message = FALSE}
+df <- read_csv("Chocolate Sales.csv")
+```
+
+The above code reads in the Chocolate Sales.csv file and stores the data in a dataframe `df`. This allows us to work with the dataset in R, and we can view and analyse the data in the following cells.
+
+```{r, echo = FALSE}
+# Remove the 'spec' and 'problems' attributes before calling str(df)
+attr(df, "spec") <- NULL
+attr(df, "problems") <- NULL
+```
+
+### Inspect and Understand
+
+The `head()` function is used to display the first few (default is 6) rows of a dataframe. This helps get a quick overview of the contents of the dataset, allowing you to understand what kind of data is stored between the variables. We set n = 3 to reduce the number of rows displayed to 3.
+
+It can also be used to ensure if you have the right dataset loaded in correctly.
+
+```{r}
+head(df, n = 3)
+```
+
+We can see that `Sales Person` is a person's name, `Country` is a Country (or region), `Product` is the chocolate product, `Date` is date in the form of dd-mmm-yy, where mmm is the first 3 letters of the month while the rest are numerical numbers, `Amount` is an integer with `$` and `,` and `Boxes Shipped` is an integer.
+
+The `dim()` function returns the dimensions of a dataframe, specifically returning the number of rows (observations) and number of columns (variables). This helps get a quick understanding of the size of the dataset you are working with.
+
+```{r}
+dim(df)
+```
+
+There are 1094 rows (observations) and 6 columns (variables).
+
+The `colnames()` function shows the names of all columns in a dataframe. This helps get a quick understanding of what variables are in the dataset.
+
+```{r}
+colnames(df)
+```
+
+The variables are `Sales Person`, `Country`, `Product`, `Date`, `Amount`, `Boxes Shipped`. As the values in the column are representative of the column names, we do not have to alter the column names.
+
+The `str()` function displays the structure of the dataframe. It gives the overview of the dataset, including the number of observations and the data types of each column as recognised by R.
+
+```{r}
+str(df)
+```
+
+We can see that currently all variables except Boxed Shipped datatype are character. This does not sound right, (e.g. Date should be a Date type), and we can analyse some values in each column.
+
+We can use the `unique()` function that extracts all unique elements from each variable to see what values are within each variable. The `length()` function counts the length of the vector, which tells us how many distinct values are in each variable.
+
+We can use the `unique()` function to extract all distinct values from each variable, allowing us to see the unique entries within each column. We can then use the output with the `length()` function to count the number of elements in the vector, telling us how many unique values are found in each variable.
+
+We use a for-loop to cycle through each variable and print out the results using `print()` function and `paste()` function to convert objects to strings and concatenate them.
+
+```{r}
+for (col in colnames(df)) {
+  unique_values = unique(df[[col]])
+  print(paste(col, " No. of unique values:", length(unique_values)))
+  print(head(unique_values, n = 3))
+}
+```
+
+From the above and `str(df)`, we can see the following
+
+* Sales Person, Country, Product<br>
+Since we did not include `stringsAsFactor = TRUE` when reading in the dataset, we will need to change the following variables to factors, as they represent categorical data and should be treated as such for a clearer analysis and efficient data handling in R
+* Date<br>
+R was not able to recognise the Date, we will have to change the data type from character to date
+* Amount<br>
+Since there are special characters `$` `,`, R assigned amount to character data type. We will need to change the data type from character to integer by removing the special characters beforehand
+* Boxes Shipped<br>
+We can be more specific in our data type and change it from numerical (double) to integer, since we know that the number of boxes shipped has to be a whole number (i.e. You cannot ship a decimal number of boxes)
+
+### Data Cleaning
+#### Sales Person, Country, Product
+
+We are be converting `Sales Person`, `Country` and `Product` to factors. A vector variable `focused_cols` will be used to store their variable names in a list, for reusability.
+
+##### Before
+
+```{r}
+focused_cols = c("Sales Person", "Country", "Product")
+str(df[, focused_cols])
+```
+
+##### Action
+
+This loop converts the data type of each variable in `focused_cols` to a factor. `levels = unique() function` ensures that each unique value in the variable becomes a level of the factor. Note that we do not need to set `ordered = TRUE` as this is nominal categorical, not ordinal categorical. There is no order in which is higher or lower in a person, country and product.
+
+```{r}
+for (col in focused_cols) {
+  df[[col]] = factor(df[[col]], levels = unique(df[[col]]))
+}
+```
+
+##### After
+
+```{r}
+str(df[, focused_cols])
+```
+
+We can see that the variables `Sales Person`, `Country` and `Product` and now changed to factors with their associated levels. Now, the variables are more suitable for categorical analysis in R.
+
+#### Date
+
+Now, we will convert `Date` data type from character to Date, so R can recognise the values as dates.
+
+##### Before
+```{r}
+str(df$`Date`)
+```
+
+##### Action
+
+`format = %d-%b-%y` specifies the date format seen, where %d represents day, %b is the first 3 letters of the month and %y is the year in two digits.
+
+This code converts the dates into the standardised `yyyy-mm-dd` format, ensuring dates are correctly recognised as Date data type in R.
+
+```{r}
+df$`Date` <- as.Date(df$`Date`, format = "%d-%b-%y")
+```
+
+##### After
+
+```{r}
+str(df$`Date`)
+```
+
+The `Date` variable has been converted from a character to Date data type, where the original values for `Date` has been now standardised to `yyyy-mm-dd` date format in R. Now, the dates are correctly recognised and can be used for date-based analysis.
+
+#### Amount
+
+We are trying to convert `Amount` from a character to integer data type. However, special (or non-numeric) characters `$` `,` exist in the values. As such characters are not in numbers and integers, we will have to firstly remove it before being able to set the integer data type.
+
+##### Before
+
+```{r}
+str(df$`Amount`)
+```
+
+##### Action
+
+Using the `dplyr` package, we can use the `mutate()` function is used to modify values in columns. In this case, we want to use `mutate()` to remove the `$` and `,`, and then convert the variable to the integer data type.
+
+The `gsub()` function, which stands for global substitution, is used to replace parts of a character or string based on a specific pattern, with a given replacement. It allows for pattern matching using regular expressions, which are helpful for searching and manipulating strings.
+
+In this case, we create the regular expression pattern `[\\$\\,]` to:
+
+* `\\$` matches `$`
+* `\\,` matches `,`
+
+The double backslashes `\\` are used to escape special character meanings, which would otherwise have special functions in regular expressions.
+
+The `gsub()` function replaces these characters with an empty string `""`, essentially removing them from the values.
+
+Finally, we use the `as.integer()` function to convert the cleaned strings (or characters) into integers. 
+
+```{r}
+df <- mutate(df, `Amount` = as.integer(gsub("[\\$\\,]", "", `Amount`)))
+```
+
+##### After
+
+```{r}
+str(df$`Amount`)
+```
+
+The `Amount` variable data type has been converted from character to integer, and special characters no longer exist in the values. This allows us to perform numerical analysis, such as computing total, mean and median amounts, either by itself or across different variables.
+
+#### Boxes Shipped
+
+We are converting `Boxes Shipped` from a numerical to an integer data type. While R correctly identifies the values as numbers, the default numeric type allows decimals values, which is not right since you cannot be shipping a decimal or fraction number of chocolate boxes. Converting it to an integer ensures the variable to be more accurate, and also helps avoid unintended decimal results in summaries or calculations.
+
+##### Before
+
+```{r}
+str(df$`Boxes Shipped`)
+```
+
+##### Action
+
+Similar to `Amount`, we can use the `as.integer()` function to convert the data type into integers.
+
+```{r}
+df$`Boxes Shipped` <- as.integer(df$`Boxes Shipped`)
+```
+
+##### After
+
+```{r}
+str(df$`Boxes Shipped`)
+```
+
+The `Boxes Shipped` variable has been converted from a numerical to an integer data type. This accurately reflects the nature of the variable - whole number quantities of boxes shipped. As discussed earlier, this change also helps prevent unintended decimal values from appearing in summaries or calculations, ensuring a cleaner and accurate analysis.
+
+#### Final Results
+
+```{r}
+head(df, n = 3)
+str(df)
+```
+
+In conclusion, in the data cleaning process, we have improved the quality and consistency of the dataset.
+
+* Categorical Variables - `Sales Person`, `Country` and `Product` were converted from character to factors, allowing better categorical analysis.
+* `Date` converted from character to Date, allowing R to perform date-based operations.
+* Non-numeric characters were removed in `Amount`, and then converted from character to integer. This allows us to perform numerical calculations that would have once be not possible when there are special characters.
+* `Boxes Shipped` converted from numerical to integer. This ensures logical consistency and avoids unintended decimal values in computations.
+
+Assuming that the dataset has no other issues (e.g. missing values, irregular cardinality in values, etc.), these changes have improved the accuracy and reliability of the dataset, making it well prepared for the next stage - analysing and interpreting chocolate sales performance.
+
+### Subsetting
+#### Subsetting first 10 observations
+
+We are creating a subset of the `df` by selecting the first 10 observations. This allows us to work with a smaller portion (known as sample) of the dataset, which can be useful for quick inspection or analysis.
+
+The `[]` specifies the subset and the values inside specifies the exact location for subsetting. `[1:10,` refers to selecting the first 10 observations and `, ]` refers to selecting all variables.
+
+```{r}
+subset_df <- df[1:10, ]
+head(subset_df, n = 3)
+```
+
+`subset_df` displays the first 10 observations and all variables of `df`.
+
+### Converting dataframe into matrix
+
+We will now convert the subsetted dataframe `subset_df` into a matrix, using `as.matrix()` function.
+
+```{r}
+subset_mat <- as.matrix(subset_df)
+subset_mat
+```
+
+We can see that `subset_mat` is the converted matrix of `subset_df`.
+
+```{r}
+str(subset_mat)
+```
+
+When you convert a data frame into a matrix in R, all columns in the data frame must be of the same data type, because the structure of a matrix in R has to be similar across the whole matrix. If your data frame has different column types (such as factors, dates, integers), R will update the entire matrix to the most flexible data type, which is typically character.
+
+Since the has data frame contained factors (in the form of characters) and dates, the matrix will convert all the data into character.
+
+### Create a new Data Frame
+#### Create dataframe
+
+We are trying to create a simple dataframe in R that contains two variables - `Age` and `Health_Insurance`. `Age` is the ages (of customers) captured in the observations, and `Health_Insurance` is the type of health insurance policy (the customers) purchased.
+
+```{r}
+simple_df <- data.frame(
+  Age = c(29L, 19L, 30L, 25L, 23L, 18L, 24L, 28L, 27L, 25L), # L for Integer
+  Health_Insurance = factor(c("Standard", "Basic", "Premium", "Basic", "Basic",
+                                "Premium", "Standard", "Standard", "Standard", "Basic"),
+                              levels = c("Basic", "Standard", "Premium"),
+                              ordered = TRUE)
+)
+```
+
+```{r}
+head(simple_df, n = 3)
+str(simple_df)
+head(simple_df$`Health_Insurance`)
+```
+
+The `head()` function gives us a quick look at the data, while `str()` function shows the data types, number of obseravtions and factor levels. `Age` is an integer and `Health_Insurance` is an ordered factor with the order "Basic", "Standard", "Premium".
+
+#### Create vector
+
+We create a simple vector with 10 values. This vector will be the income of the observations.
+
+```{r}
+simple_vec <- c(2000, 1000, 4000, 5000, 2300, 
+                2700, 1900, 1500, 3000, 3200)
+```
+
+#### Combining dataframe and vector
+
+We can use `cbind()` to combine both the dataframe and vector by column. The output of the dataframe will be 10 observations and 3 variables.
+
+```{r}
+simple_df <- cbind(simple_df, simple_vec)
+names(simple_df)[names(simple_df) == "simple_vec"] <- "Income"
+```
+
+```{r}
+head(simple_df, n = 3)
+str(simple_df)
+```
+
+After combining the dataframe and vector, and changing the vector column name in the dataframe, we can see that there are now 10 observations and 3 variables - `Age`, `Health_Insurance` and `Income`, where `Income` is a numeric data type.
+
+### References
+1) Atharva Soundankar. (2025). Chocolate Sales Data. Kaggle. https://www.kaggle.com/datasets/atharvasoundankar/chocolate-sales
